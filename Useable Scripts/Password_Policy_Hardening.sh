@@ -295,6 +295,36 @@ chmod +x /usr/local/bin/check-pam-config
 
 echo "PAM configuration checker created. Run 'check-pam-config' to verify your settings."
 
+
+# 9. Bulk update passwords from a text file (Optional)
+USER_FILE="usernames.txt"
+TEMP_PASSWORD="CyberP@tr10t!"
+
+echo "usernames.txt should ONLY contain users, not admin. Script will pause for 10 seconds, press CNTR+C if not sure of usernames.txt only has regular users."
+sleep 10
+
+if [ -f "$USER_FILE" ]; then
+    echo -e "\n${GREEN}Updating passwords for users listed in $USER_FILE...${NC}"
+    
+    while IFS=read -r user; do
+        # Skip empty lines or comments
+        [[ -z "$user" || "$user" =~ ^# ]] && continue
+
+        if id "$user" &>/dev/null; then
+            echo "Updating password for: $user"
+            echo "$user:$TEMP_PASSWORD" | chpasswd
+            passwd -e "$user" # Force change on next login
+        else
+            echo "Skipping: User '$user' does not exist."
+        fi
+    done < "$USER_FILE"
+    
+    echo "Bulk password update completed."
+else
+    echo -e "\n${YELLOW}Note: $USER_FILE not found. Skipping bulk password updates.${NC}"
+fi
+
+
 # 9. Final summary
 echo -e "\n${GREEN}==== Password Policy Hardening Complete ====${NC}"
 echo "Password policies have been hardened with the following settings:"
@@ -305,6 +335,7 @@ echo "- Password maximum age: 90 days"
 echo "- Password minimum age: 1 day"
 echo "- Password expiration warning: 7 days"
 echo "- Account lockout: 5 failed attempts, unlock after 30 minutes"
+echo "- Passwords for regular accounts changed to 'CyberP@tr10t!'"
 
 echo -e "\n${YELLOW}Tools created:${NC}"
 echo "- /usr/local/bin/generate-strong-password: Generate strong passwords"
