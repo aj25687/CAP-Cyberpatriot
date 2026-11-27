@@ -59,7 +59,12 @@ done
 echo -e "\n${GREEN}Configuring PAM for password quality...${NC}"
 backup_file "/etc/pam.d/common-password"
 
-# Look for pwquality line
+# Ensure the required package is installed first to prevent breaking PAM
+if ! dpkg -l | grep -q libpam-pwquality; then
+    apt-get update && apt-get install -y libpam-pwquality
+fi
+
+# Look for pwquality line in common-password
 if grep -q "pam_pwquality.so" /etc/pam.d/common-password; then
     # Update existing pwquality line
     sed -i '/pam_pwquality.so/ c\password requisite pam_pwquality.so retry=3 minlen=12 difok=3 ucredit=-1 lcredit=-1 dcredit=-1 ocredit=-1 reject_username enforce_for_root dictcheck=1' /etc/pam.d/common-password
@@ -73,6 +78,13 @@ else
     fi
 fi
 
+# Ensure pam_unix.so includes the history check (remember=3)
+if grep -q "pam_unix.so" /etc/pam.d/common-password; then
+    if ! grep -q "remember=" /etc/pam.d/common-password; then
+        sed -i '/pam_unix.so/ s/$/ remember=3/' /etc/pam.d/common-password
+    fi
+fi
+
 echo "Password quality requirements configured:"
 echo "- Minimum length: 12 characters"
 echo "- Require at least 1 uppercase letter"
@@ -82,7 +94,6 @@ echo "- Require at least 1 special character"
 echo "- Reject passwords containing username"
 echo "- Check against dictionary words"
 echo "- Remember 3 previous passwords"
-
 # 5. Configure account lockout
 echo -e "\n${GREEN}Configuring account lockout policies...${NC}"
 backup_file "/etc/pam.d/common-auth"
