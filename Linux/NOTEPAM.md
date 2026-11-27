@@ -9,3 +9,5 @@ ADDITIONALLY, USING SCRIPTS THAT AUTOMATICALLY DO PASSWORD HARDENING WILL BASICA
 Suggestion: Save Password Hardening for last
 
 Check out this video: https://youtu.be/iXCUbxQOAms
+
+SOLUTION: The PAM file has to be absolutely PERFECT, otherwise the way that the system verifies sudo passwords is broken! 
