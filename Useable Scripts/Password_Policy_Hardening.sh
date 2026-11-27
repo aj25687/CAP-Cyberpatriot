@@ -1,6 +1,7 @@
 #!/bin/bash
 # Password Policy Hardening Script for Ubuntu/Linux Mint
 # Usage: sudo ./Password_Policy_Hardening.sh
+# We should also make sure that any admin with weak passwords should be changed to CyberP@tr10t!
 
 # Colors for output
 RED='\033[0;31m'
