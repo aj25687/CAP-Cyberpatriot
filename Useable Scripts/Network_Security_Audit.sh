@@ -39,7 +39,7 @@ ss -tulpn | tee -a "$REPORT_FILE"
 
 # Check established connections
 section_header "ESTABLISHED CONNECTIONS"
-ss -tn | grep ESTAB | tee -a "$REPORT_FILE"
+ss -tn | grep ESTAB | tee -a "$REPORT_FILE" || true
 
 # Check firewall status
 section_header "FIREWALL STATUS"
@@ -74,15 +74,15 @@ echo "Reverse Path Filtering: $(cat /proc/sys/net/ipv4/conf/all/rp_filter)" | te
 # Check for SSH on non-standard port
 section_header "SSH CONFIGURATION"
 if [ -f /etc/ssh/sshd_config ]; then
-    grep -v "^#" /etc/ssh/sshd_config | grep -v "^$" | tee -a "$REPORT_FILE"
+    grep -v "^#" /etc/ssh/sshd_config | grep -v "^$" | tee -a "$REPORT_FILE" || true
 else
     echo "SSH server is not installed or configured" | tee -a "$REPORT_FILE"
 fi
 
 # Check for unauthorized SSH keys
 section_header "SSH KEYS"
-find /home -name "authorized_keys" -exec ls -la {} \; -exec cat {} \; 2>/dev/null | tee -a "$REPORT_FILE"
-ls -la /root/.ssh 2>/dev/null | tee -a "$REPORT_FILE"
+find /home -name "authorized_keys" -exec ls -la {} \; -exec cat {} \; 2>/dev/null | tee -a "$REPORT_FILE" || true
+ls -la /root/.ssh 2>/dev/null | tee -a "$REPORT_FILE" || true
 
 # Check for security vulnerabilities
 section_header "SECURITY ISSUES"
@@ -105,11 +105,11 @@ if ss -tulpn | grep -q "telnet"; then
     echo "WARNING: Telnet service is running (plain text protocol)" | tee -a "$REPORT_FILE"
 fi
 
-if ss -tulpn | grep -q ":23 "; then
+if ss -tulpn | grep -q ":23"; then
     echo "WARNING: Port 23 (Telnet) is open" | tee -a "$REPORT_FILE"
 fi
 
-if ss -tulpn | grep -q ":21 "; then
+if ss -tulpn | grep -q ":21"; then
     echo "WARNING: Port 21 (FTP) is open - Consider using SFTP instead" | tee -a "$REPORT_FILE"
 fi
 
