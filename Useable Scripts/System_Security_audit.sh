@@ -19,8 +19,13 @@ getent group sudo | cut -d: -f4 | tr ',' '\n' | tee -a "$AUDIT_LOG"
 # === Section 2: Password Policy ===
 echo -e "\n[Password Policy]" | tee -a "$AUDIT_LOG"
 grep -E 'PASS_MAX_DAYS|PASS_MIN_DAYS|PASS_WARN_AGE' /etc/login.defs | tee -a "$AUDIT_LOG"
-echo "Sample password aging for sysadmin:" | tee -a "$AUDIT_LOG"
-chage -l sysadmin 2>/dev/null | tee -a "$AUDIT_LOG"
+echo "Password aging for all regular users:" | tee -a "$AUDIT_LOG"
+while IFS: read -r user _ uid _; do
+    if [ "$uid" -ge 1000 ] && [ "$uid" -lt 65534 ]; then
+        echo "--- User: $user ---" | tee -a "$AUDIT_LOG"
+        chage -l "$user" 2>/dev/null | tee -a "$AUDIT_LOG"
+    fi
+done < /etc/passwd
 
 # === Section 3: Services and Processes ===
 echo -e "\n[Active Services]" | tee -a "$AUDIT_LOG"
@@ -36,11 +41,24 @@ echo "SUID files in /usr/local/bin:" | tee -a "$AUDIT_LOG"
 find /usr/local/bin -type f -perm -4000 -ls 2>/dev/null | tee -a "$AUDIT_LOG"
 ls -l /etc/shadow | tee -a "$AUDIT_LOG"
 
-# === Section 5: Scheduled Tasks ===
+# === Section 5: Scheduled Tasks & Cron Jobs ===
 echo -e "\n[Cron Jobs]" | tee -a "$AUDIT_LOG"
-for cronfile in /etc/cron.d/* /etc/crontab; do
-    [ -f "$cronfile" ] && echo "--- $cronfile ---" | tee -a "$AUDIT_LOG" && grep -v '^#' "$cronfile" | tee -a "$AUDIT_LOG"
-done
+[ -f /etc/crontab ] && echo "--- /etc/crontab ---" | tee -a "$AUDIT_LOG" && grep -v '^#' /etc/crontab | tee -a "$AUDIT_LOG"
+if [ -d /etc/cron.d ]; then
+    for cronfile in /etc/cron.d/*; do
+        [ -f "$cronfile" ] && echo "--- $cronfile ---" | tee -a "$AUDIT_LOG" && grep -v '^#' "$cronfile" | tee -a "$AUDIT_LOG"
+    done
+fi
+
+echo "User crontabs:" | tee -a "$AUDIT_LOG"
+while IFS: read -r user _ uid _; do
+    if [ "$uid" -ge 1000 ] && [ "$uid" -lt 65534 ]; then
+        if crontab -l -u "$user" &>/dev/null; then
+            echo "--- Crontab for $user ---" | tee -a "$AUDIT_LOG"
+            crontab -l -u "$user" 2>/dev/null | tee -a "$AUDIT_LOG"
+        fi
+    fi
+done < /etc/passwd
 
 # === Section 6: Firewall and Network ===
 echo -e "\n[Firewall Status]" | tee -a "$AUDIT_LOG"
